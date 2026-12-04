@@ -7,15 +7,27 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+interface RichTextDoc {
+  content?: { content?: { text?: string }[] }[];
+}
+
+function extractDocText(doc?: RichTextDoc): string {
+  if (!doc?.content) return "";
+  return doc.content
+    .map((block) =>
+      (block.content ?? []).map((node) => node.text ?? "").join(""),
+    )
+    .filter(Boolean)
+    .join("\n");
+}
+
 export interface RecipeData {
   recipe: {
     id: number;
     name: string;
     image_url: string;
     metadata: {
-      description: {
-        content: { content: { text: string }[] }[];
-      };
+      description?: RichTextDoc;
       recipeYield: string;
       cookTime: number;
       prepTime: number;
@@ -23,19 +35,16 @@ export interface RecipeData {
     };
     ingredients: {
       quantity: string;
-      content: { content: { content: { text: string }[] }[] };
+      content?: RichTextDoc;
     }[];
-    steps: {
-      content: { content: { text: string }[] }[];
-    }[];
+    steps: RichTextDoc[];
   };
 }
 
 export function RecipeCard({ data }: { data: RecipeData }) {
   const { recipe } = data;
 
-  const descriptionText =
-    recipe.metadata?.description?.content?.[0]?.content?.[0]?.text;
+  const descriptionText = extractDocText(recipe.metadata?.description);
 
   return (
     <Card className="my-8 border-2 border-muted overflow-hidden max-w-2xl mx-auto shadow-md pt-0 gap-0">
@@ -83,7 +92,7 @@ export function RecipeCard({ data }: { data: RecipeData }) {
           </h3>
           <ul className="space-y-2">
             {recipe.ingredients?.map((ing, i) => {
-              const name = ing.content?.content?.[0]?.content?.[0]?.text;
+              const name = extractDocText(ing.content);
               return (
                 <li
                   key={`${name || "ing"}-${i}`}
@@ -105,7 +114,7 @@ export function RecipeCard({ data }: { data: RecipeData }) {
           </h3>
           <ol className="list-decimal list-outside ml-5 space-y-4">
             {recipe.steps?.map((step, i) => {
-              const text = step.content?.[0]?.content?.[0]?.text;
+              const text = extractDocText(step);
               return (
                 <li
                   key={text?.substring(0, 20) || `step-${i}`}
